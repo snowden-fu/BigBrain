@@ -1,156 +1,58 @@
-import React, { useContext } from 'react';
-import Button from '@mui/material/Button';
-import CssBaseline from '@mui/material/CssBaseline';
-import TextField from '@mui/material/TextField';
-import Link from '@mui/material/Link';
-import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
-import Container from '@mui/material/Container';
+import React, { useContext, useState } from 'react'
+import {
+  Alert,
+  Box,
+  Button,
+  Container,
+  Link,
+  Paper,
+  TextField,
+  Typography
+} from '@mui/material'
+import { Link as RouterLink, Navigate, useNavigate } from 'react-router-dom'
+import { userContext } from '../App'
+import { api } from '../api'
 
-import { userContext } from '../App';
-import { useNavigate, Link as RouterLink } from 'react-router-dom'
+export default function Login () {
+  const [token, setToken] = useContext(userContext)
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const navigate = useNavigate()
 
-import { AUTH } from '../config';
+  if (token) return <Navigate to="/admin/dashboard" replace />
 
-// Calls AUTH.LOGIN_URL to login
-// @param {Json} loginDataJson
-// @returns {Promise.Json} response body from login request
-function requestLoginAsUser (loginDataJson) {
-  const loginRequest = new Request(AUTH.LOGIN_URL,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: loginDataJson
-    });
-
-  console.log(loginRequest);
-
-  return fetch(loginRequest)
-    .then(response => {
-      if (response.ok) {
-        return response.json();
-      } else {
-        return response.json().then(errorJson => {
-          throw Error(`${response.status} ${response.statusText} [${errorJson.error}]`);
-        });
-      }
-    })
-    .then(responseObj => {
-      return responseObj;
-    })
-    .catch((error) => {
-      console.error('function requestLoginAsUser fetch failed', error);
-      throw error;
-    });
-}
-
-// Perform actions for login
-// @param {Object} formDataObj
-// @returns {Promise.Object} response body from login request
-function loginAsUser (formDataObj) {
-  // Convert object to json
-  let loginDataJson = '';
-  loginDataJson = JSON.stringify(formDataObj);
-
-  return requestLoginAsUser(loginDataJson)
-    .then(responseObj => {
-      return responseObj;
-    }).catch(error => {
-      console.error('function loginAsUser failed', error);
-      throw (error);
-    });
-}
-
-function Login () {
-  const [, setUserToken] = useContext(userContext);
-  const navigate = useNavigate();
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    const loginFD = new FormData(event.currentTarget);
-    const formDataObj = {};
-    loginFD.forEach((value, key) => { formDataObj[key] = value });
-
-    console.log({
-      formDataObj
-    });
-    loginAsUser(formDataObj).then(responseObj => {
-      const CUR_USER_TOKEN = responseObj.token;
-      console.log(CUR_USER_TOKEN);
-      setUserToken(CUR_USER_TOKEN);
-      localStorage.setItem('auth_token', CUR_USER_TOKEN);
-      navigate('../admin/dashboard');
-    }).catch((error) => {
-      console.error('Login failed', error);
-      alert(error);
-    });
-  };
+  const handleSubmit = async event => {
+    event.preventDefault()
+    const values = Object.fromEntries(new FormData(event.currentTarget))
+    setError('')
+    setSubmitting(true)
+    try {
+      const response = await api.login(values)
+      localStorage.setItem('auth_token', response.token)
+      setToken(response.token)
+      setSubmitting(false)
+      navigate('/admin/dashboard')
+    } catch (requestError) {
+      setError(requestError.message)
+      setSubmitting(false)
+    }
+  }
 
   return (
-    <Container maxWidth='sm'>
-      <CssBaseline />
-      <Box
-        sx={{
-          my: 8,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          borderRadius: 2,
-          py: 5,
-          bgcolor: '#f0f0f0',
-        }}
-      >
-        <Typography component='h1' variant='h3'>
-          LOGIN
-        </Typography>
-        <Box component='form' onSubmit={handleSubmit} noValidate
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            width: 0.7,
-            mt: 1,
-          }}
-        >
-          <TextField
-            margin='normal'
-            required
-            fullWidth
-            id='email'
-            label='Email Address'
-            name='email'
-            autoComplete='email'
-            autoFocus
-          />
-          <TextField
-            margin='normal'
-            required
-            fullWidth
-            name='password'
-            label='Password'
-            type='password'
-            id='password'
-            autoComplete='current-password'
-          />
-          <Button
-            type='submit'
-            variant='contained'
-            size='large'
-            color='success'
-            sx={{ mt: 3, mb: 2, width: 0.8, fontSize: 24 }}
-          >
-            LOGIN
+    <Container maxWidth="sm">
+      <Paper elevation={4} sx={{ p: { xs: 3, sm: 5 }, mt: 4, borderRadius: 3 }}>
+        <Typography component="h1" variant="h3" fontWeight={800}>Admin login</Typography>
+        <Typography color="text.secondary" sx={{ mt: 1 }}>Manage quizzes and run live sessions.</Typography>
+        {error && <Alert severity="error" sx={{ mt: 3 }}>{error}</Alert>}
+        <Box component="form" onSubmit={handleSubmit} sx={{ mt: 2 }}>
+          <TextField required fullWidth margin="normal" name="email" label="Email address" type="email" autoComplete="email" />
+          <TextField required fullWidth margin="normal" name="password" label="Password" type="password" autoComplete="current-password" />
+          <Button disabled={submitting} fullWidth type="submit" variant="contained" size="large" sx={{ mt: 3 }}>
+            {submitting ? 'Signing in…' : 'Sign in'}
           </Button>
-
-          <Link component={RouterLink} to='/register' sx={{ mt: 2 }} variant='body2'>
-            Click Here to register
-          </Link>
-          <Link component={RouterLink} to='/player/join' sx={{ mt: 2 }} variant='body2'>
-            Want to Join a game? Click Here
-          </Link>
         </Box>
-      </Box>
+        <Link component={RouterLink} to="/register" display="inline-block" sx={{ mt: 3 }}>Create an admin account</Link>
+      </Paper>
     </Container>
-  );
+  )
 }
-
-export default Login;

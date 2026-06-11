@@ -1,247 +1,234 @@
-import * as React from 'react';
-import { useEffect, useState } from 'react';
-import '@fontsource/roboto';
-import { Autocomplete, Box, ButtonGroup, IconButton, Input, TextField, Typography } from '@mui/material';
-import Button from '@mui/material/Button';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { PhotoCamera } from '@mui/icons-material';
-import { QUIZ } from '../config';
-import PropTypes from 'prop-types';
+import React, { useEffect, useState } from 'react'
+import {
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  CircularProgress,
+  Container,
+  FormControl,
+  FormControlLabel,
+  FormLabel,
+  IconButton,
+  InputLabel,
+  MenuItem,
+  Paper,
+  Radio,
+  RadioGroup,
+  Select,
+  Stack,
+  TextField,
+  Typography
+} from '@mui/material'
+import AddIcon from '@mui/icons-material/Add'
+import ArrowBackIcon from '@mui/icons-material/ArrowBack'
+import DeleteIcon from '@mui/icons-material/Delete'
+import SaveIcon from '@mui/icons-material/Save'
+import PropTypes from 'prop-types'
+import { useNavigate, useParams } from 'react-router-dom'
+import { api } from '../api'
+import { normaliseQuestion } from '../quizUtils'
 
-const questionType = [
-  { label: 'Multi', type: 0 },
-  { label: 'Single', type: 1 }
-];
+export default function QuestionEditForm () {
+  const { gameId, questionId } = useParams()
+  const index = Number(questionId)
+  const [quiz, setQuiz] = useState(null)
+  const [question, setQuestion] = useState(null)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const navigate = useNavigate()
 
-function QuestionEditForm () {
-  const { gameId, questionId } = useParams();
-  // console.log(gameId);
-  // console.log(questionId);
-  const { state } = useLocation()
-  // console.log(state.questionData)
-  const singleQuestionData = state.singleQuestionData;
-  // const fullQuestionList = state.fullQuestionList;
-  // console.log(fullGameData)
-  // console.log(questionObj.options);
-  const [questionList, setQuestionList] = useState()
-  const [question, setQuestion] = useState(singleQuestionData);
-  const [gameDataWithQuestion, setGameDataWithQuestion] = useState();
-  // console.log(gameDataWithQuestion);
-  // console.log(question);
-  const navigate = useNavigate();
-  // get full game data and get quiz data by id
-  const updateQuestionList = (qId, q) => {
-    const idx = qId - 1;
-    const newQList = [...questionList.slice(0, idx),
-      q,
-      ...questionList.slice(idx + 1)
-    ]
-    // setQuestionList(newQList);
-    // console.log(questionList);
-    return newQList
-  };
   useEffect(() => {
-    fetch(QUIZ.GET_QUESTION_URL(gameId), {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: localStorage.getItem('auth_token')
-      },
-
-    }).then(response => response.json())
-      .then(res => {
-        console.log(res);
-        setGameDataWithQuestion(res);
-        setQuestionList(res.questions);
+    api.getQuiz(gameId)
+      .then(data => {
+        if (!data.questions || !data.questions[index]) throw new Error('Question not found.')
+        setQuiz(data)
+        setQuestion(normaliseQuestion(data.questions[index]))
       })
-      .catch(error => console.log(error));
-  }, []);
+      .catch(requestError => setError(requestError.message))
+  }, [gameId, index])
 
-  // console.log(gameDataWithQuestion);
-  // console.log(questionList);
-  const cancelEdit = () => {
-    navigate(-1);
+  const updateOption = (optionIndex, content) => {
+    setQuestion(current => ({
+      ...current,
+      options: current.options.map((option, indexValue) => indexValue === optionIndex ? { ...option, content } : option)
+    }))
   }
-  const updateQuestion = () => {
-    console.log('updating Question');
-    console.log('line60 question list')
-    // console.log(question);
-    // console.log('updatedQList');
-    // console.log(updatedQList);
-    gameDataWithQuestion.questions = updateQuestionList(questionId, question);
-    // console.log(gameDataWithQuestion);
-    // gameDataWithQuestion['title'] =
-    fetch(QUIZ.PUT_URL + gameId, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: localStorage.getItem('auth_token')
-      },
-      body: JSON.stringify(gameDataWithQuestion)
-    }).then(response => response.json())
-      .then(res => {
-        console.log(res);
-        navigate(-1);
-      })
-      .catch(error => console.log(error));
-    console.log('question updated')
-  };
-  return (
-    <>
-      <Autocomplete
-        disablePortal
-        disableClearable={true}
-        options={questionType}
-        fullWidth={true}
-        renderInput={(params) => <TextField {...params} label="Question Type" />}
-        defaultValue={questionType[singleQuestionData.type]}
-        onChange={(event, value) => {
-          setQuestion({ ...question, type: value.type })
-        }}
-      />
-      <TextField type={'text'} variant={'outlined'} fullWidth={true} label="Question"
-        onChange={(event) => {
-          setQuestion({ ...question, content: event.target.value })
-        }}
-        defaultValue={question.content}
-      />
-      <TextField
-        label="Time Limit"
-        type="number"
-        InputLabelProps={{
-          shrink: true,
-        }}
-        fullWidth={true}
-        defaultValue={singleQuestionData.time}
-        onChange={(event) => {
-          setQuestion({ ...question, time: event.target.value })
-        }}
-      />
-      <TextField
-        label="Points"
-        type="number"
-        InputLabelProps={{
-          shrink: true,
-        }}
-        fullWidth={true}
-        defaultValue={singleQuestionData.points}
-        onChange={(event) => {
-          setQuestion({ ...question, points: event.target.value })
-        }}
-      />
-      {/* show photo or video link */}
-      {singleQuestionData.mediaType === 'video'
-        ? <TextField label={'Question Image'} fullWidth={true} type={'url'} />
-        : <label htmlFor="icon-button-file">
-          <Input accept="image/*" id="icon-button-file" type="file" />
-          <IconButton color="primary" aria-label="upload picture" component="span">
-            <PhotoCamera />
-          </IconButton>
-        </label>
-      }
-      <Box>
-        <Typography variant={'h6'}>Answers</Typography>
-        {singleQuestionData.options.map(
-          (option, idx) => {
-            return <OptionEditor key={idx} optionId={idx + 1}
-              question={question}
-              setQuestion={setQuestion}
-            />
-          }
-        )}
 
-        <ButtonGroup fullWidth={true} variant={'contained'}>
-          <Button onClick={cancelEdit}>Cancel</Button>
-          <Button onClick={updateQuestion}>OK</Button>
-        </ButtonGroup>
-      </Box>
-    </>
-
-  );
-}
-OptionEditor.propTypes = {
-  optionId: PropTypes.number,
-  question: PropTypes.object,
-  setQuestion: PropTypes.func
-};
-function OptionEditor (props) {
-  console.log('option loading');
-  console.log();
-  const question = props.question
-  const optionAnswerIdList = props.question.answers;
-
-  const isCorrectOption = (optionId) => {
-    return optionAnswerIdList.includes(optionId);
+  const addOption = () => {
+    setQuestion(current => ({
+      ...current,
+      options: [...current.options, { id: current.options.length + 1, content: '' }]
+    }))
   }
-  const optionId = props.optionId;
-  // console.log(optionId)
-  const options = props.question.options
-  // console.log(options);
-  const updateOpList = (optionId, option) => {
-    const idx = optionId - 1;
-    const newOption = {
-      id: optionId,
-      content: option
+
+  const removeOption = optionIndex => {
+    setQuestion(current => {
+      const options = current.options
+        .filter((option, indexValue) => indexValue !== optionIndex)
+        .map((option, indexValue) => ({ ...option, id: indexValue + 1 }))
+      const removedId = optionIndex + 1
+      let answers = current.answers
+        .filter(answer => answer !== removedId)
+        .map(answer => answer > removedId ? answer - 1 : answer)
+      if (answers.length === 0) answers = [1]
+      return { ...current, options, answers }
+    })
+  }
+
+  const setAnswer = (optionId, checked) => {
+    setQuestion(current => ({
+      ...current,
+      answers: current.type === 'single'
+        ? [optionId]
+        : checked
+          ? [...new Set([...current.answers, optionId])]
+          : current.answers.filter(answer => answer !== optionId)
+    }))
+  }
+
+  const setType = type => {
+    setQuestion(current => ({
+      ...current,
+      type,
+      answers: type === 'single' ? [current.answers[0] || 1] : current.answers
+    }))
+  }
+
+  const readImage = event => {
+    const file = event.target.files[0]
+    if (!file) return
+    if (file.size > 2 * 1024 * 1024) {
+      setError('Please choose an image smaller than 2 MB.')
+      return
     }
-    const newOpList = [...options.slice(0, idx),
-      newOption,
-      ...options.slice(idx + 1)
-    ]
-    // setQuestionList(newQList);
-    // console.log(questionList);
-    console.log(newOpList);
-    return newOpList;
-  };
+    const reader = new FileReader()
+    reader.onload = () => setQuestion(current => ({ ...current, image: reader.result }))
+    reader.readAsDataURL(file)
+  }
+
+  const save = async () => {
+    if (!question.content.trim()) return setError('Question text is required.')
+    if (question.options.some(option => !option.content.trim())) return setError('Every answer needs text.')
+    if (question.answers.length === 0) return setError('Choose at least one correct answer.')
+    if (question.type === 'single' && question.answers.length !== 1) return setError('Single choice questions need exactly one correct answer.')
+
+    setSaving(true)
+    setError('')
+    try {
+      const questions = quiz.questions.map((existing, questionIndex) => questionIndex === index ? question : existing)
+      await api.updateQuiz(gameId, { ...quiz, questions })
+      navigate(`/admin/edit/${gameId}`)
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (!question && !error) return <Box sx={{ display: 'grid', placeItems: 'center', py: 10 }}><CircularProgress /></Box>
+
   return (
-    <Box component={'div'} sx={
-      { display: 'flex', flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center' }
-    }>
-      <TextField
-        label={'Option' + optionId}
-        margin={'normal'}
-        InputLabelProps={{
-          shrink: true,
-        }}
-        variant="outlined"
-        fullWidth={true}
-        defaultValue={options[optionId - 1].content}
-        onChange={(e) => {
-          // console.log(e.target.value)
-          const updatedOpList = updateOpList(optionId, e.target.value);
-          // console.log('updated list')
-          // console.log(updatedOpList);
-          question.options = updatedOpList;
-          // console.log(question)
-        }
-        }
-      />
-      <Autocomplete
-        disableClearable
-        renderInput={
-          (params) => <TextField {...params} label="Answer" />
-        }
-        options={
-          [
-            { label: 'true', answer: true },
-            { label: 'false', answer: false },
-          ]
-        }
-        defaultValue={{
-          label: isCorrectOption(optionId) ? 'true' : 'false',
-          answer: isCorrectOption(optionId)
-        }}
-        isOptionEqualToValue={(option, value) => option.label === value.label}
-        onChange={(event, value) => {
-          // console.log(value);
-          // console.log(value.answer)
-          props.setQuestion({
-            ...props.question,
-            answers: value.answer ? [...props.question.answers] : props.question.answers.filter(answerId => answerId !== optionId)
-          })
-        }}
-      />
-    </Box>
-  );
+    <Container maxWidth="md">
+      <Button startIcon={<ArrowBackIcon />} onClick={() => navigate(`/admin/edit/${gameId}`)}>Back to quiz</Button>
+      <Typography component="h1" variant="h3" fontWeight={800} sx={{ mt: 2 }}>Edit question {index + 1}</Typography>
+      {error && <Alert severity="error" onClose={() => setError('')} sx={{ mt: 2 }}>{error}</Alert>}
+      {question && (
+        <Paper sx={{ p: { xs: 2, sm: 4 }, mt: 3, borderRadius: 3 }}>
+          <Stack gap={3}>
+            <FormControl>
+              <InputLabel id="question-type-label">Question type</InputLabel>
+              <Select labelId="question-type-label" label="Question type" value={question.type} onChange={event => setType(event.target.value)}>
+                <MenuItem value="single">Single choice</MenuItem>
+                <MenuItem value="multiple">Multiple choice</MenuItem>
+              </Select>
+            </FormControl>
+            <TextField required multiline minRows={2} label="Question" value={question.content} onChange={event => setQuestion({ ...question, content: event.target.value })} />
+            <Stack direction={{ xs: 'column', sm: 'row' }} gap={2}>
+              <TextField fullWidth type="number" label="Time limit (seconds)" inputProps={{ min: 1 }} value={question.time} onChange={event => setQuestion({ ...question, time: Math.max(1, Number(event.target.value)) })} />
+              <TextField fullWidth type="number" label="Points" inputProps={{ min: 0 }} value={question.points} onChange={event => setQuestion({ ...question, points: Math.max(0, Number(event.target.value)) })} />
+            </Stack>
+
+            <FormControl>
+              <InputLabel id="media-type-label">Media</InputLabel>
+              <Select labelId="media-type-label" label="Media" value={question.mediaType} onChange={event => setQuestion({ ...question, mediaType: event.target.value })}>
+                <MenuItem value="none">None</MenuItem>
+                <MenuItem value="image">Image upload</MenuItem>
+                <MenuItem value="video">YouTube video</MenuItem>
+              </Select>
+            </FormControl>
+            {question.mediaType === 'image' && (
+              <>
+                <Button component="label" variant="outlined">
+                  Choose image
+                  <input hidden type="file" accept="image/*" onChange={readImage} />
+                </Button>
+                {question.image && <img className="media-preview" src={question.image} alt="Question media preview" />}
+              </>
+            )}
+            {question.mediaType === 'video' && (
+              <TextField label="YouTube URL or video ID" value={question.videoCode} onChange={event => setQuestion({ ...question, videoCode: event.target.value })} />
+            )}
+
+            <FormControl>
+              <FormLabel>Answers ({question.options.length}/6)</FormLabel>
+              {question.type === 'single'
+                ? (
+                  <RadioGroup value={String(question.answers[0])} onChange={event => setAnswer(Number(event.target.value), true)}>
+                    {question.options.map((option, optionIndex) => (
+                      <AnswerRow key={option.id} option={option} optionIndex={optionIndex} input={<Radio value={String(option.id)} />} onUpdate={updateOption} onRemove={removeOption} canRemove={question.options.length > 2} />
+                    ))}
+                  </RadioGroup>
+                  )
+                : question.options.map((option, optionIndex) => (
+                  <AnswerRow
+                    key={option.id}
+                    option={option}
+                    optionIndex={optionIndex}
+                    input={<Checkbox checked={question.answers.includes(option.id)} onChange={event => setAnswer(option.id, event.target.checked)} />}
+                    onUpdate={updateOption}
+                    onRemove={removeOption}
+                    canRemove={question.options.length > 2}
+                  />
+                ))}
+              <Button disabled={question.options.length >= 6} startIcon={<AddIcon />} onClick={addOption} sx={{ alignSelf: 'flex-start', mt: 1 }}>Add answer</Button>
+            </FormControl>
+
+            <Button disabled={saving} startIcon={<SaveIcon />} variant="contained" size="large" onClick={save}>
+              {saving ? 'Saving…' : 'Save question'}
+            </Button>
+          </Stack>
+        </Paper>
+      )}
+    </Container>
+  )
 }
 
-export default QuestionEditForm;
+function AnswerRow ({ option, optionIndex, input, onUpdate, onRemove, canRemove }) {
+  return (
+    <Stack direction="row" alignItems="center" gap={1} sx={{ my: 1 }}>
+      <FormControlLabel control={input} label="" sx={{ m: 0 }} />
+      <TextField
+        fullWidth
+        label={`Answer ${optionIndex + 1}`}
+        value={option.content}
+        onChange={event => onUpdate(optionIndex, event.target.value)}
+      />
+      <IconButton disabled={!canRemove} onClick={() => onRemove(optionIndex)} aria-label={`Remove answer ${optionIndex + 1}`}>
+        <DeleteIcon />
+      </IconButton>
+    </Stack>
+  )
+}
+
+AnswerRow.propTypes = {
+  option: PropTypes.shape({
+    id: PropTypes.number.isRequired,
+    content: PropTypes.string.isRequired
+  }).isRequired,
+  optionIndex: PropTypes.number.isRequired,
+  input: PropTypes.node.isRequired,
+  onUpdate: PropTypes.func.isRequired,
+  onRemove: PropTypes.func.isRequired,
+  canRemove: PropTypes.bool.isRequired
+}

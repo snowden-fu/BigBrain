@@ -1,50 +1,43 @@
-import * as React from 'react';
-import { useContext } from 'react';
-import '@fontsource/roboto';
-import { AppBar, Box, Link, Toolbar, Typography } from '@mui/material';
-import Button from '@mui/material/Button';
-import { userContext } from '../App';
-import { AUTH } from '../config';
-import { useNavigate } from 'react-router-dom';
+import React, { useContext } from 'react'
+import { AppBar, Box, Button, Toolbar, Typography } from '@mui/material'
+import { Link as RouterLink, useNavigate } from 'react-router-dom'
+import { userContext } from '../App'
+import { api } from '../api'
 
-function HeaderBar () {
+export default function HeaderBar () {
+  const [token, setToken] = useContext(userContext)
+  const navigate = useNavigate()
+
+  const logout = async () => {
+    try {
+      await api.logout()
+    } catch {
+      // A stale token should still be removed locally.
+    }
+    localStorage.removeItem('auth_token')
+    setToken(null)
+    navigate('/login')
+  }
+
   return (
-    <Box sx={{ flexGrow: 1 }}>
-      <AppBar position='static'>
-        <Toolbar>
-          <Typography variant='h6' component='div' sx={{ flexGrow: 1 }}>
-            <Link variant={'inherit'} color={'inherit'} underline={'none'} to='/' href={'/'}>BigBrain</Link>
-          </Typography>
-          <LoginOutButton />
-        </Toolbar>
-      </AppBar>
-    </Box>
-  );
+    <AppBar position="sticky">
+      <Toolbar>
+        <Typography
+          component={RouterLink}
+          to={token ? '/admin/dashboard' : '/'}
+          variant="h6"
+          color="inherit"
+          sx={{ flexGrow: 1, textDecoration: 'none', fontWeight: 800 }}
+        >
+          BigBrain
+        </Typography>
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          {!token && <Button component={RouterLink} to="/player/join" color="inherit">Join</Button>}
+          {!token && <Button component={RouterLink} to="/login" color="inherit">Admin login</Button>}
+          {token && <Button component={RouterLink} to="/admin/dashboard" color="inherit">Dashboard</Button>}
+          {token && <Button onClick={logout} color="inherit">Logout</Button>}
+        </Box>
+      </Toolbar>
+    </AppBar>
+  )
 }
-function LoginOutButton () {
-  const [user, setUser] = useContext(userContext);
-  const navigate = useNavigate();
-  const logout = () => {
-    fetch(AUTH.LOGOUT_URL,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: localStorage.getItem('auth_token')
-        },
-      })
-      .then(r => {
-        if (r.ok) {
-          setUser(null);
-          localStorage.removeItem('auth_token');
-        }
-      })
-      .catch(err => console.log(err));
-  }
-  if (user === null) {
-    return <Button variant='text' color={'inherit'} onClick={() => { navigate('../login') }}>login</Button>;
-  } else {
-    return <Button variant='text' color={'inherit'} onClick={logout}>logout</Button>;
-  }
-}
-export default HeaderBar;

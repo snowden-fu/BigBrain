@@ -1,17 +1,17 @@
 section,completed,description
-2.1.1,YES,
-2.1.2,YES,
-2.1.3,YES,
-2.2.1,PARTIAL,No image
-2.2.2,YES,
-2.2.3,PARTIAL,image is not implemented. (youtube video is implemented)
-2.3.1,YES,
-2.3.2,YES,
-2.3.3,PARTIAL,only has dummy page. Data not inserted.
-2.4.1,YES,
-2.4.2,YES,
-2.4.3,YES,
-2.5.1,NO,
-2.5.2,YES,
-2.5.3,NO,
-2.5.4,NO,
+2.1.1,YES,Login route with inline API errors
+2.1.2,YES,Registration route signs the admin in
+2.1.3,YES,Persistent logout control on protected screens
+2.2.1,YES,Responsive dashboard with metadata thumbnail create import and delete
+2.2.2,YES,Route-safe quiz editor with add edit and delete question controls
+2.2.3,YES,Single and multiple choice editor with 2-6 answers image and YouTube media
+2.3.1,YES,Start dialog exposes session ID and copyable join URL
+2.3.2,YES,Stop flow prompts to view session results
+2.3.3,YES,Top-five leaderboard correctness chart and response-time chart use live data
+2.4.1,YES,Join route supports pre-populated session IDs
+2.4.2,YES,Lobby countdown answer submission reveal and host-controlled advance
+2.4.3,YES,Per-question player performance is shown after the session
+2.5.1,YES,Validated JSON import with 2.5.json example
+2.5.2,YES,Responsive waiting lobby
+2.5.3,YES,Past sessions link to their results from each quiz card
+2.5.4,YES,Speed-weighted points explained on admin and player results

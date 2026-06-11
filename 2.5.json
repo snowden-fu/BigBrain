@@ -1,0 +1,37 @@
+{
+  "name": "BigBrain Sample Quiz",
+  "thumbnail": null,
+  "questions": [
+    {
+      "content": "Which language is used to build React components?",
+      "type": "single",
+      "time": 20,
+      "points": 100,
+      "mediaType": "none",
+      "image": "",
+      "videoCode": "",
+      "options": [
+        { "id": 1, "content": "JavaScript" },
+        { "id": 2, "content": "SQL" },
+        { "id": 3, "content": "CSS only" }
+      ],
+      "answers": [1]
+    },
+    {
+      "content": "Select every prime number.",
+      "type": "multiple",
+      "time": 30,
+      "points": 200,
+      "mediaType": "none",
+      "image": "",
+      "videoCode": "",
+      "options": [
+        { "id": 1, "content": "2" },
+        { "id": 2, "content": "3" },
+        { "id": 3, "content": "4" },
+        { "id": 4, "content": "5" }
+      ],
+      "answers": [1, 2, 4]
+    }
+  ]
+}

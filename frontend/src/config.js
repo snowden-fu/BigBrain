@@ -1,4 +1,4 @@
-import * as data from './config.json';
+import data from './config.json'
 
 const BACKEND_PORT = data.BACKEND_PORT
 
@@ -11,13 +11,17 @@ export const AUTH = {
 export const QUIZ = {
   ADD_URL: `${BACKEND_URL}/admin/quiz/new`,
   GET_LIST_URL: `${BACKEND_URL}/admin/quiz`,
-  DELETE_URL: `${BACKEND_URL}/admin/quiz/`,
-  PUT_URL: `${BACKEND_URL}/admin/quiz/`,
-  GET_QUESTION_URL: (quizId) => `${BACKEND_URL}/admin/quiz/${quizId}`,
+  DELETE_URL: (quizId) => `${BACKEND_URL}/admin/quiz/${quizId}`,
+  UPDATE_URL: (quizId) => `${BACKEND_URL}/admin/quiz/${quizId}`,
   GET_SINGLE_URL: (quizid) => `${BACKEND_URL}/admin/quiz/${quizid}`,
   START_URL: (quizid) => `${BACKEND_URL}/admin/quiz/${quizid}/start`,
   END_URL: (quizid) => `${BACKEND_URL}/admin/quiz/${quizid}/end`,
   ADVANCE_URL: (quizid) => `${BACKEND_URL}/admin/quiz/${quizid}/advance`
+}
+
+export const SESSION = {
+  STATUS_URL: (sessionid) => `${BACKEND_URL}/admin/session/${sessionid}/status`,
+  RESULTS_URL: (sessionid) => `${BACKEND_URL}/admin/session/${sessionid}/results`
 }
 
 export const PLAYER = {
@@ -25,5 +29,5 @@ export const PLAYER = {
   STATUS_URL: (playerid) => `${BACKEND_URL}/play/${playerid}/status`,
   ANSWER_URL: (playerid) => `${BACKEND_URL}/play/${playerid}/answer`,
   QUESTION_URL: (playerid) => `${BACKEND_URL}/play/${playerid}/question`,
-  RESULTS_URL: (playerid) => `${BACKEND_URL}/play/${playerid}/results`,
+  RESULTS_URL: (playerid) => `${BACKEND_URL}/play/${playerid}/results`
 }
